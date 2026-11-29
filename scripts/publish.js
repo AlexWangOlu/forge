@@ -57,8 +57,15 @@ async function api(pathname, opts = {}) {
   return json;
 }
 
+const redact = (v) => String(v == null ? '' : v).split(TOKEN).join('***');
+
 function git(argv, opts = {}) {
-  return execFileSync('git', argv, { cwd: root, encoding: 'utf8', stdio: opts.stdio || 'pipe' }).trim();
+  try {
+    return execFileSync('git', argv, { cwd: root, encoding: 'utf8', stdio: opts.stdio || 'pipe' }).trim();
+  } catch (e) {
+    const detail = [e.stderr, e.stdout].filter(Boolean).join('\n');
+    throw new Error(redact(`${e.message}${detail ? '\n' + detail : ''}`));
+  }
 }
 
 function sha256(file) {
@@ -179,6 +186,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error('\n发布失败：' + e.message);
+  console.error('\n发布失败：' + redact(e.message));
   process.exit(1);
 });
