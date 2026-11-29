@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to Forge are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [1.1.0] — 2026-11-30
+
+### Added
+- **First-run guide** — a four-step intro (input → convert → install → options),
+  skippable, re-openable from Settings.
+- **English locale** with a language switch in Settings; the whole UI, the
+  conversion log and the generated `README.md` follow the selected language.
+- **About panel** — author, version, license, repository link, copyable build info.
+- Toolchain: MIT license, GitHub-ready packaging (`electron-builder` NSIS).
+
+### Changed
+- Installer now asks for the install location (any drive/folder), creates a
+  desktop and Start-menu shortcut, and supports both Chinese and English UI.
+- Package size reduced by shipping only the `en-US` / `zh-CN` Electron locales
+  and using LZMA compression for the installer.
+
+## [1.0.2] — 2026-11-30
+
+### Fixed
+- **`Invalid fixup, address is neither virtual nor physical`** when converting
+  packs that ship both `Legacy/` and `Enhanced/` DLC folders. Enhanced (Gen9/E&E)
+  assets were picked instead of Legacy (Gen8); Legacy is now always preferred.
+- Metas stored under `common/data/` (including
+  `common/data/levels/gta5/vehicles.meta`) were ignored, so vehicles were never
+  registered. Meta discovery is now path-independent.
+- A stock 1.9 MB `vehiclelayouts.meta` copy was shipped and would have overridden
+  the base game layout table. Stock copies (> 200 layouts) are now skipped.
+
+## [1.0.1] — 2026-11-30
+
+### Fixed
+- Duplicate kit ids across packs inside one archive now renumber automatically
+  (and `carvariations.meta` references follow).
+- Duplicate unit folder names no longer overwrite each other's metas.
+
+## [1.0.0] — 2026-11-30
+
+### Added
+- Initial release: RPF7 reader (OPEN archives, nested containers, raw deflate,
+  binary + resource entries), vehicle/vehicle-meta sorting, fxmanifest and
+  README generation, conflict detection, optional mod-kit wiring, zip output.

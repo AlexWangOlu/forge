@@ -1,0 +1,45 @@
+Forge 1.1 —— GTA V 车包 → FiveM 资源
+=====================================
+
+【安装】
+运行 Forge-Setup-1.1.0.exe：
+1. 选择安装位置 —— 可装到任意盘符与目录
+   （默认 当前用户\AppData\Local\Programs\Forge，想放 D 盘就改成 D:\Tools\Forge）。
+2. 「附加任务」里可勾选 创建桌面快捷方式 / 创建开始菜单项。
+3. 完成页勾选「运行 Forge」即可直接启动。
+
+卸载：Windows 设置 → 应用 → Forge → 卸载，或运行安装目录下的 Uninstall Forge.exe。
+
+【使用】
+1. 把 .7z / .zip / .rar 车包拖进窗口（也支持直接拖 dlc.rpf，或拖整个文件夹）
+2. 需要的话在队列里改资源名（留空则按车包名自动生成）
+3. 点「开始转换」
+4. 结果页点「打开文件夹」，把生成的资源目录放进服务器 resources/，
+   再按结果页给出的 ensure 行写进 server.cfg
+
+【首次引导与语言】
+- 首次启动会显示四步引导；想重看：设置 → 帮助 → 重新查看新手引导
+- 设置 → 语言 可切换 简体中文 / English；界面、转换日志、生成的 README 一并跟随
+
+【它做了什么】
+- 自动解压，递归拆 RPF（支持嵌套 rpf、裸 deflate 压缩、明文 TOC）
+- 模型 yft / ytd / yld / ydr / ybn → stream/
+- vehicles / carvariations / carcols / handling / vehiclelayouts → data/ 并生成 data_file 声明
+- 丢弃单机专用文件：content.xml、setup2.xml、lang 语言占位包、dlctext.meta
+- 自动识别 Legacy（Gen8）/ Enhanced（Gen9）双份：只取 Legacy，因为 FiveM 跑原版引擎
+- 原版 vehiclelayouts 完整副本会被跳过，避免覆盖游戏基础布局
+- 自动处理套件 id 撞号：多台车抢同一个 kit id 时，后面的自动让号并同步改名
+- 可选开关「启用自带改装套件」：把 carvariations 的 0_default_modkit 接回车包自带套件
+
+【输出位置】
+默认「文档\Forge 输出」，点左下角路径可更换；可在设置里改成常输出 zip。
+
+【不支持的情况】
+- 加密 RPF（AES / NG 标记）：需要密钥，工具会直接报错并跳过
+- 只有贴图、没有 vehicles.meta 的散包：会生成 stream/，但不会注册成车辆
+- 只有 Enhanced（Gen9/E&E）资源的包：会照常转换但无法在 FiveM 加载（报 Invalid fixup），
+  需要找作者给的 Legacy 版本
+
+【排错】
+日志：%APPDATA%\Forge\forge.log
+转换失败时界面会显示失败原因，队列里该任务可重试。

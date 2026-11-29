@@ -1,0 +1,102 @@
+{
+  "name": "forge",
+  "productName": "Forge",
+  "version": "1.1.0",
+  "description": "Convert GTA V add-on vehicle packs (dlc.rpf / 7z / zip) into ready-to-stream FiveM resources.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "selftest": "node scripts/selftest.js",
+    "smoke": "electron . --smoke",
+    "package": "node scripts/build.js",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "@electron/packager": "18.3.6",
+    "electron": "33.4.11",
+    "electron-builder": "^26.18.0"
+  },
+  "author": {
+    "name": "oulu"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oulu/forge"
+  },
+  "homepage": "https://github.com/oulu/forge",
+  "bugs": {
+    "url": "https://github.com/oulu/forge/issues"
+  },
+  "keywords": [
+    "fivem",
+    "gta5",
+    "rpf",
+    "converter",
+    "electron",
+    "vehicle"
+  ],
+  "build": {
+    "appId": "com.oulu.forge",
+    "productName": "Forge",
+    "copyright": "Copyright © 2026 oulu",
+    "asar": true,
+    "asarUnpack": [
+      "bin/**"
+    ],
+    "compression": "maximum",
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "src/**/*",
+      "renderer/**/*",
+      "bin/**/*",
+      "scripts/renderer-smoke.js"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "Forge-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Forge",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "language": "2052",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "artifactName": "Forge-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Forge-Portable-${version}.${ext}",
+      "requestExecutionLevel": "user"
+    }
+  }
+}

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-motion="on">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+<title>Forge</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="titlebar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="word">FORGE</span>
+    <span class="ver" id="ver">1.1.0</span>
+  </div>
+  <div class="winctl">
+    <button id="btn-min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button id="btn-max" title="Maximize"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
+    <button id="btn-close" class="danger" title="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+  </div>
+</header>
+
+<div class="rail"><i id="rail"></i></div>
+
+<main>
+  <!-- ============ HOME ============ -->
+  <section class="view" data-view="home">
+    <div class="hero">
+      <h1><span data-i18n="hero.line1"></span><br /><span data-i18n="hero.line2"></span></h1>
+      <p class="lede" data-i18n-html="hero.lede"></p>
+    </div>
+
+    <div class="drop" id="drop" tabindex="0">
+      <svg class="drop-icon" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 22V6m0 0l-5.5 5.5M16 6l5.5 5.5" />
+        <path d="M5 20v4a3 3 0 003 3h16a3 3 0 003-3v-4" />
+      </svg>
+      <div class="drop-text">
+        <b id="drop-title" data-i18n="drop.title"></b>
+        <span id="drop-sub" data-i18n="drop.sub"></span>
+      </div>
+      <span class="drop-hint" data-i18n="drop.hint"></span>
+    </div>
+
+    <div class="queue" id="queue" hidden>
+      <div class="section-head">
+        <span data-i18n="queue.title"></span>
+        <span class="muted" id="q-count"></span>
+      </div>
+      <div class="q-list" id="q-list"></div>
+    </div>
+
+    <div class="options" id="options">
+      <label class="switch-row">
+        <span data-i18n="opt.kits"></span>
+        <input type="checkbox" id="opt-kits" />
+        <i></i>
+      </label>
+      <label class="switch-row">
+        <span data-i18n="opt.zip"></span>
+        <input type="checkbox" id="opt-zip" />
+        <i></i>
+      </label>
+    </div>
+
+    <div class="spacer"></div>
+
+    <footer class="actions">
+      <button class="link" id="out-path" data-i18n-title="out.pick">
+        <svg viewBox="0 0 16 16"><path d="M1.5 4.5A1.5 1.5 0 013 3h3l1.5 2h5A1.5 1.5 0 0114 6.5v5A1.5 1.5 0 0112.5 13h-9A1.5 1.5 0 012 11.5v-7z"/></svg>
+        <span id="out-label" data-i18n="out.label"></span>
+      </button>
+      <div class="acts">
+        <button class="ghost" id="btn-pick" data-i18n="btn.pick"></button>
+        <button class="primary" id="btn-run" disabled>
+          <span data-i18n="btn.run"></span>
+          <svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section class="view" data-view="result" hidden>
+    <div class="result-head">
+      <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div>
+        <h2 id="res-name">—</h2>
+        <p class="muted" id="res-sub"></p>
+      </div>
+      <button class="ghost small" id="btn-back" data-i18n="btn.back"></button>
+    </div>
+
+    <div class="stats" id="res-stats"></div>
+
+    <div class="ensure-row">
+      <code id="res-ensure">ensure —</code>
+      <button class="veh-copy" id="btn-copy-ensure" data-i18n="btn.copy"></button>
+    </div>
+
+    <div class="section-head"><span data-i18n="result.vehicles"></span><span class="muted" id="res-veh-count"></span></div>
+    <div class="veh-list" id="res-vehicles"></div>
+
+    <div id="res-notes-wrap">
+      <div class="section-head"><span data-i18n="result.notes"></span></div>
+      <ul class="notes" id="res-notes"></ul>
+    </div>
+
+    <div class="spacer"></div>
+    <footer class="actions">
+      <div class="acts left">
+        <button class="ghost" id="btn-open" data-i18n="btn.open"></button>
+        <button class="ghost" id="btn-zip-open" data-i18n="btn.openZip" hidden></button>
+      </div>
+      <button class="primary" id="btn-again" data-i18n="btn.again"></button>
+    </footer>
+  </section>
+</main>
+
+<!-- ============ SETTINGS SHEET ============ -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" hidden>
+  <div class="sheet-head">
+    <h3 data-i18n="settings.title"></h3>
+    <button class="icon" id="btn-sheet-close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  </div>
+
+  <div class="field">
+    <label data-i18n="settings.out"></label>
+    <div class="path-row">
+      <input id="cfg-out" readonly />
+      <button class="ghost small" id="cfg-out-pick" data-i18n="settings.change"></button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label data-i18n="settings.lang"></label>
+    <div class="seg" id="cfg-lang">
+      <button data-lang="zh">简体中文</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label data-i18n="settings.theme"></label>
+    <div class="seg" id="cfg-theme">
+      <button data-theme="dark" data-i18n="settings.dark"></button>
+      <button data-theme="light" data-i18n="settings.light"></button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label data-i18n="settings.motion"></label>
+    <label class="switch-row">
+      <span data-i18n="settings.motionSwitch"></span>
+      <input type="checkbox" id="cfg-motion" />
+      <i></i>
+    </label>
+  </div>
+
+  <div class="field">
+    <label data-i18n="settings.help"></label>
+    <button class="ghost wide" id="btn-guide" data-i18n="settings.guide"></button>
+  </div>
+
+  <div class="sheet-foot">
+    <div class="about">
+      <div class="about-head">
+        <span class="mark" aria-hidden="true"></span>
+        <b>Forge</b>
+        <span class="muted" id="about-ver">—</span>
+      </div>
+      <div class="about-row"><span data-i18n="about.author"></span><b>oulu</b></div>
+      <div class="about-row"><span data-i18n="about.license"></span><b>MIT</b></div>
+      <div class="about-row"><span data-i18n="about.engine"></span><b data-i18n="about.engineValue"></b></div>
+      <div class="about-actions">
+        <button class="ghost small" id="btn-github" data-i18n="btn.github"></button>
+        <button class="ghost small" id="btn-copyinfo" data-i18n="btn.copyInfo"></button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ============ ONBOARDING ============ -->
+<div class="onboard" id="onboard" hidden>
+  <div class="onboard-card" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+    <div class="onboard-top">
+      <div class="dots" id="ob-dots"></div>
+      <button class="plain" id="ob-skip" data-i18n="ob.skip"></button>
+    </div>
+    <div class="onboard-art" id="ob-art"></div>
+    <div class="onboard-body" id="ob-body">
+      <div class="ob-kicker" id="ob-kicker"></div>
+      <h3 id="ob-title"></h3>
+      <p id="ob-desc"></p>
+    </div>
+    <div class="onboard-foot">
+      <button class="ghost" id="ob-prev" data-i18n="ob.prev"></button>
+      <span class="ob-count" id="ob-count"></span>
+      <button class="primary" id="ob-next">
+        <span id="ob-next-label" data-i18n="ob.next"></span>
+        <svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<button class="tb-btn" id="btn-settings" data-i18n="settings.title" title="Settings"></button>
+
+<div class="toast" id="toast"></div>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
