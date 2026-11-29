@@ -130,6 +130,12 @@ export ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-
 套件让号、`stream/` 全是 `RSC7`）；`smoke` 在真窗口里跑一遍引导、语言切换、队列、
 结果页、设置抽屉，抛出 `problems` 数组，非空即失败。
 
+发布到 GitHub（建仓库、推源码、建 Release、传两个 exe，一条命令）：
+
+```bash
+GITHUB_TOKEN=ghp_xxx node scripts/publish.js
+```
+
 ## FAQ
 
 **进游戏报 `Invalid fixup, address is neither virtual nor physical`？**

@@ -11,7 +11,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **English locale** with a language switch in Settings; the whole UI, the
   conversion log and the generated `README.md` follow the selected language.
 - **About panel** — author, version, license, repository link, copyable build info.
-- Toolchain: MIT license, GitHub-ready packaging (`electron-builder` NSIS).
+- Toolchain: MIT license, GitHub-ready packaging.
+- Two artifacts: NSIS installer (wizard with install-folder picker + shortcuts) and
+  a single-file portable build (no install, no registry).
 
 ### Changed
 - Installer now asks for the install location (any drive/folder), creates a

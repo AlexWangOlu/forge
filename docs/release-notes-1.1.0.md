@@ -82,7 +82,8 @@ base-game layouts for every other vehicle. Copies with > 200 layouts are skipped
 ## 校验 / Checksums
 
 ```
-（发布后补 / fill in after upload）
+Forge-Setup-1.1.0.exe            77.3 MB  sha256 7e6940e39911da3e2e8550b9748e72ac1a2d1e98d736ae92c5865c657f5b02a0
+Forge-Portable-1.1.0.exe         71.1 MB  sha256 16757201addc13bd132b17f6d0f6783d9fb4cfe8bcfdcc0c1da7b5124c7ac70e
 ```
 
 完整变更见 [CHANGELOG.md](CHANGELOG.md)。
