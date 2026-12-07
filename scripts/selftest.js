@@ -7,6 +7,8 @@ const assert = require('assert');
 const { build } = require('./mkrpf');
 const rpf = require('../src/rpf');
 const meta = require('../src/meta');
+const els = require('../src/els');
+const clothing = require('../src/clothing');
 const { convert, suggestName } = require('../src/convert');
 
 let pass = 0;
@@ -182,7 +184,160 @@ async function main() {
 
   fs.rmSync(tmp, { recursive: true, force: true });
 
-  console.log('\n[4] real pack regression');
+  console.log('\n[4] ELS vehicle');
+
+  const VCF = `<?xml version="1.0" encoding="utf-8"?>
+<vcfroot Description="test" Author="forge">
+  <EOVERRIDE>
+    <Extra01 IsElsControlled="true" Color="red" />
+    <Extra02 IsElsControlled="true" Color="blue" />
+    <Extra03 IsElsControlled="true" Color="amber" />
+  </EOVERRIDE>
+  <MISC><VehicleIsSlicktop>false</VehicleIsSlicktop></MISC>
+</vcfroot>`;
+
+  ok('vcf: extras and colours', () => {
+    const p = els.parse(VCF);
+    assert.strictEqual(p.ok, true);
+    assert.strictEqual(p.extras.length, 3);
+    assert.deepStrictEqual(p.colors, ['red', 'blue', 'amber']);
+  });
+
+  ok('vcf: a <LightGroup> list is read as extras too', () => {
+    const p = els.parse('<vcfroot><LightGroup LightGroupType="PRML"><Item Extra="2"/><Item Extra="3"/></LightGroup></vcfroot>');
+    assert.deepStrictEqual(p.groups.PRML.extras, [2, 3]);
+  });
+
+  ok('vcf: not a VCF is ignored', () => {
+    assert.strictEqual(els.parse('<CVehicleModelInfoVarGlobal><Kits/></CVehicleModelInfoVarGlobal>').ok, false);
+  });
+
+  ok('carvariations: sirenSettings zeroed for the ELS model only', () => {
+    const cv = '<Item><modelName>elscar</modelName><colors><Item><indices>0 0 0 156</indices></Item></colors>' +
+      '<sirenSettings value="2121"/></Item><Item><modelName>stock</modelName><sirenSettings value="77"/></Item>';
+    const r = meta.zeroSiren(cv, ['elscar']);
+    assert.strictEqual(r.count, 1);
+    assert.ok(r.text.includes('<sirenSettings value="0"/>'));
+    assert.ok(r.text.includes('<sirenSettings value="77"/>'), 'another car was touched');
+    assert.ok(r.text.includes('<indices>0 0 0 156</indices>'), 'inner content was re-serialised');
+  });
+
+  const elsTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'forge-els-'));
+  const elsUnit = path.join(elsTmp, 'Legacy', 'elscar');
+  fs.mkdirSync(elsUnit, { recursive: true });
+  fs.writeFileSync(
+    path.join(elsUnit, 'dlc.rpf'),
+    build([
+      { name: 'vehicles.meta', data: Buffer.from(VM('elscar'), 'utf8'), compress: true },
+      {
+        name: 'carvariations.meta',
+        data: Buffer.from(
+          '<CVehicleModelInfoVariation><variationData><Item><modelName>elscar</modelName>' +
+            '<sirenSettings value="2121"/></Item></variationData></CVehicleModelInfoVariation>',
+          'utf8',
+        ),
+        compress: true,
+      },
+      { name: 'els', data: build([{ name: 'ELS_VCF.xml', data: Buffer.from(VCF, 'utf8') }]) },
+      { name: 'vehicles.rpf', data: build([{ name: 'elscar.yft', data: rsc7(0x0d, 'ELS-CAR') }]) },
+    ]),
+  );
+
+  const elsOut = path.join(elsTmp, 'out');
+  const elsSum = await convert({ inputPath: elsTmp, name: '' }, { outDir: elsOut, makeZip: false }, () => {});
+
+  await okAsync('ELS pack is detected', () => {
+    assert.ok(elsSum.els, 'summary has no ELS block');
+    assert.strictEqual(elsSum.els.files.length, 1);
+    assert.strictEqual(elsSum.els.files[0].model, 'elscar');
+  });
+
+  await okAsync('VCF renamed to the spawn name and kept', () => {
+    const kept = path.join(elsSum.outRoot, 'els', 'elscar.xml');
+    assert.ok(fs.existsSync(kept), 'els/elscar.xml missing');
+    assert.strictEqual(fs.readFileSync(kept, 'utf8'), VCF, 'VCF was rewritten');
+    assert.ok(fs.existsSync(path.join(elsSum.outRoot, 'els', 'vcf.lua')), 'vcf.lua missing');
+  });
+
+  await okAsync('manifest declares is_els', () => {
+    const man = fs.readFileSync(path.join(elsSum.outRoot, 'fxmanifest.lua'), 'utf8');
+    assert.ok(man.includes("is_els 'true'"), 'is_els missing');
+  });
+
+  await okAsync('sirenSettings off, carcols untouched', () => {
+    const cv = fs.readFileSync(path.join(elsSum.outRoot, 'data', 'carvariations.meta'), 'utf8');
+    assert.ok(cv.includes('<sirenSettings value="0"/>'));
+    assert.ok(!cv.includes('2121'));
+    assert.ok(!fs.existsSync(path.join(elsSum.outRoot, 'data', 'carcols.meta')));
+  });
+
+  await okAsync('vcf.lua snippet and install page', () => {
+    const lua = fs.readFileSync(path.join(elsSum.outRoot, 'els', 'vcf.lua'), 'utf8');
+    assert.ok(lua.includes('"elscar.xml"'));
+    assert.ok(fs.existsSync(path.join(elsSum.outRoot, 'els', 'INSTALL.md')));
+  });
+
+  fs.rmSync(elsTmp, { recursive: true, force: true });
+
+  console.log('\n[5] clothing / EUP');
+
+  ok('file names map to slots', () => {
+    const m = clothing.analyseName('mp_m_freemode_01_mp_m_eup_^jbib_000_u.ydd');
+    assert.strictEqual(m.code, 'jbib');
+    assert.strictEqual(m.drawable, 0);
+    assert.strictEqual(m.collection, 'mp_m_freemode_01_mp_m_eup');
+    assert.strictEqual(clothing.analyseName('mp_f_freemode_01_mp_f_lspd_uppr_003_b.ydd').code, 'uppr');
+  });
+
+  const clothTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'forge-cloth-'));
+  const eup = path.join(clothTmp, 'eup');
+  fs.mkdirSync(path.join(eup, 'male'), { recursive: true });
+  fs.mkdirSync(path.join(eup, 'female'), { recursive: true });
+  const garment = (p) => fs.writeFileSync(path.join(eup, p), rsc7(0x0d, p));
+  garment('male/mp_m_freemode_01_mp_m_eup_^jbib_000_u.ydd');
+  garment('male/mp_m_freemode_01_mp_m_eup_^jbib_000_a_uni.ytd');
+  garment('female/mp_f_freemode_01_mp_f_eup_^lowr_002_a.ydd');
+  garment('male/prop_mp_hat_m_002.ydr');
+  fs.writeFileSync(path.join(eup, 'shop_ped_apparel.meta'), '<ShopPedApparel/>');
+  fs.writeFileSync(path.join(eup, 'presetoutfits.ini'), '[Outfit]');
+
+  const clothOut = path.join(clothTmp, 'out');
+  const clothSum = await convert({ inputPath: clothTmp, name: '' }, { outDir: clothOut, makeZip: false }, () => {});
+
+  await okAsync('folder without rpf goes to the clothing writer', () => {
+    assert.strictEqual(clothSum.mode, 'clothing');
+    // two garments + the hat prop
+    assert.strictEqual(clothSum.clothing.drawables, 3);
+    assert.strictEqual(clothSum.clothing.textures, 1);
+  });
+
+  await okAsync('drawables and props are streamed under their own names', () => {
+    const files = fs.readdirSync(path.join(clothSum.outRoot, 'stream')).sort();
+    assert.deepStrictEqual(files, [
+      'mp_f_freemode_01_mp_f_eup_^lowr_002_a.ydd',
+      'mp_m_freemode_01_mp_m_eup_^jbib_000_a_uni.ytd',
+      'mp_m_freemode_01_mp_m_eup_^jbib_000_u.ydd',
+      'prop_mp_hat_m_002.ydr',
+    ]);
+  });
+
+  await okAsync('single-player shop meta and outfit presets are dropped', () => {
+    assert.strictEqual(clothSum.clothing.droppedMeta, 2);
+    assert.ok(!fs.existsSync(path.join(clothSum.outRoot, 'stream', 'shop_ped_apparel.meta')));
+    assert.ok(!fs.existsSync(path.join(clothSum.outRoot, 'stream', 'presetoutfits.ini')));
+  });
+
+  await okAsync('clothing manifest and install line', () => {
+    const man = fs.readFileSync(path.join(clothSum.outRoot, 'fxmanifest.lua'), 'utf8');
+    assert.ok(man.includes("fx_version 'cerulean'"));
+    assert.ok(!/^data_file /m.test(man), 'clothing needs no data_file yet');
+    const readme = fs.readFileSync(path.join(clothSum.outRoot, 'README.md'), 'utf8');
+    assert.ok(readme.includes(`ensure ${clothSum.resourceName}`));
+  });
+
+  fs.rmSync(clothTmp, { recursive: true, force: true });
+
+  console.log('\n[6] real pack regression');
   const REAL = 'D:\\car\\Patreon_25silveradoPack_Add-On\\Add-On';
   if (!fs.existsSync(REAL)) {
     console.log('  skip  样例包不存在（' + REAL + '）');

@@ -27,6 +27,11 @@ function writeLog(...parts) {
 function fatal(title, err) {
   writeLog('FATAL', title, err && (err.stack || err.message || err));
   if (IS_SMOKE) { console.error('FATAL', title, err); app.exit(1); return; }
+  if (!app.isReady()) {
+    // showErrorBox needs a live app; before ready just log and go.
+    console.error('FATAL', title, err && (err.message || err));
+    return;
+  }
   try {
     dialog.showErrorBox(title, `${err && (err.message || err)}\n\n日志：${logFile || '(不可写)'}`);
   } catch (_) {}
@@ -43,6 +48,7 @@ const DEFAULTS = {
   outDir: '',
   theme: 'dark',
   lang: 'zh',
+  mode: 'vehicle',
   onboarded: false,
   enableModKits: false,
   makeZip: true,
@@ -182,7 +188,7 @@ ipcMain.handle('convert:run', async (e, payload) => {
   };
   try {
     const summary = await convert(
-      { inputPath: payload.inputPath, name: payload.name },
+      { inputPath: payload.inputPath, name: payload.name, mode: payload.mode },
       {
         outDir,
         enableModKits: payload.enableModKits ?? cfg.enableModKits,

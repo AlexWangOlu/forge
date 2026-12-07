@@ -63,7 +63,7 @@
     dbg.applyLang('en');
     await wait(90);
     if (q('#btn-run span').textContent.trim() !== 'Convert') problems.push('英文界面未生效：' + q('#btn-run span').textContent);
-    if (q('#drop-title').textContent.trim() !== 'Drop a vehicle pack') problems.push('英文拖拽区未生效');
+    if (!q("#drop-title").textContent.includes("vehicle pack")) problems.push("英文拖拽区未生效");
     if (document.documentElement.lang !== 'en') problems.push('html lang 未切换');
     dbg.applyLang('zh');
     await wait(90);
@@ -72,6 +72,7 @@
     /* ---- result ---- */
     const demo = {
       resourceName: '25silver_pack',
+      mode: 'vehicle',
       elapsed: '2.4',
       outRoot: 'D:\\demo\\out\\25silver_pack',
       zipPath: null,
@@ -101,6 +102,62 @@
     if (document.querySelectorAll('.stat').length !== 3) problems.push('统计卡数量不对');
     if (!q('#res-notes').textContent.includes('136')) problems.push('转换记录未渲染');
     if (q('#res-ensure').textContent.trim() !== 'ensure 25silver_pack') problems.push('ensure 行错误');
+
+    /* ---- mode tabs ---- */
+    dbg.applyMode('clothing', false);
+    await wait(60);
+    if (!q('#opt-kits-wrap').hidden) problems.push('服装模式下改装套件开关应隐藏');
+    if (!q('#drop-hint').textContent.includes('.ydd')) problems.push('服装模式拖拽提示未切换：' + q('#drop-hint').textContent);
+    dbg.applyMode('vehicle', false);
+    await wait(60);
+    if (q('#opt-kits-wrap').hidden) problems.push('车辆模式下改装套件开关应可见');
+
+    /* ---- ELS result ---- */
+    dbg.showResult({
+      ...demo,
+      mode: 'vehicle',
+      els: { files: [{ model: '25silverppv', file: 'els/25silverppv.xml', lights: 'primary 4 (red/blue)' }], vcfLua: 'els/vcf.lua', install: 'els/INSTALL.md' },
+    });
+    await wait(100);
+    if (q('#res-els-wrap').hidden) problems.push('ELS 区块未显示');
+    if (!q('#res-els').textContent.includes('primary 4')) problems.push('ELS 灯光摘要未渲染');
+    if (!q('#res-cloth-wrap').hidden) problems.push('车辆结果不应显示服装区块');
+
+    /* ---- clothing result ---- */
+    dbg.applyLang('en');
+    await wait(60);
+    dbg.showResult({
+      resourceName: 'mp_m_eup_cloth',
+      mode: 'clothing',
+      elapsed: '1.2',
+      outRoot: 'D:\\demo\\out\\mp_m_eup_cloth',
+      units: [],
+      clothing: {
+        drawables: 5,
+        textures: 7,
+        droppedMeta: 2,
+        collections: [{ gender: 'male', name: 'mp_m_freemode_01_mp_m_eup', count: 4 }],
+        components: [
+          { gender: 'male', n: 11, name: 'tops', count: 4 },
+          { gender: 'male', n: 4, name: 'legs', count: 2 },
+        ],
+      },
+      stats: { models: 12, metas: 0, modelSize: '180 MB' },
+      notes: [],
+      warnings: [],
+    });
+    await wait(100);
+    if (q('#res-els-wrap').hidden !== true) problems.push('服装结果不应显示 ELS 区块');
+    if (q('#res-cloth-wrap').hidden) problems.push('服装区块未显示');
+    if (!q('#res-cloth').textContent.includes('tops')) problems.push('服装槽位未渲染');
+    if (q('#res-vehicles-wrap').hidden !== true) problems.push('服装结果不应显示车辆列表');
+    if (q('#res-ensure').textContent.trim() !== 'ensure mp_m_eup_cloth') problems.push('服装 ensure 行错误');
+    dbg.applyLang('zh');
+    await wait(60);
+
+    /* ---- final state for screenshot ---- */
+    dbg.applyMode('clothing', false);
+    dbg.applyLang('zh');
 
     /* ---- settings + about ---- */
     q('#btn-settings').click();

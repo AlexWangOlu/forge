@@ -8,6 +8,7 @@ const TABLE = {
   'stage.write': ['写入资源…', 'Writing resource…'],
   'stage.zip': ['打包 zip…', 'Writing zip…'],
   'stage.done': ['完成', 'Done'],
+  'stage.clothing': ['读取服装文件…', 'Reading clothing files…'],
 
   'log.extract': ['解压 {name}', 'Extracting {name}'],
   'log.found': ['发现 {n} 个 RPF，识别出 {m} 个车包', 'Found {n} RPF file(s), {m} pack(s) detected'],
@@ -19,6 +20,11 @@ const TABLE = {
   'log.skipMeta': ['跳过 {name}（FiveM 无对应 data_file 类型）', 'Skipping {name} (no matching FiveM data_file type)'],
   'log.skipLayout': ['跳过 vehiclelayouts.meta（{n} 个布局，原版副本）', 'Skipping vehiclelayouts.meta ({n} layouts, stock copy)'],
   'log.zipDone': ['zip 已生成：{name}', 'zip written: {name}'],
+  'log.elsFound': ['{unit}：ELS 车（{model}），{lights}', '{unit}: ELS vehicle ({model}), {lights}'],
+  'log.elsOn': ['{n} 台车按 ELS 打包：VCF 已放进 els/，未改动 carcols', '{n} vehicle(s) packaged for ELS — VCF kept in els/, carcols untouched'],
+  'log.clothOversized': ['{name}：{size}，单张贴图超 16 MiB 会被客户端跳过', '{name}: {size} — a single texture over 16 MiB is skipped by the client'],
+  'log.clothSpDropped': ['丢弃 {n} 份单机服装元数据（shop / outfit / ymt 副本）', 'Dropped {n} single-player clothing metadata file(s)'],
+  'log.clothUnknown': ['未处理的其他文件：{list}', 'Other files left alone: {list}'],
 
   'note.gen9mixed': [
     '检测到增强版（Gen9/E&E）与 Legacy（Gen8）双份，已只用 Legacy——FiveM 跑的是原版引擎，Gen9 资源会报 Invalid fixup',
@@ -44,6 +50,60 @@ const TABLE = {
   'err.noRpf': ['没有找到任何 .rpf 文件', 'No .rpf file found'],
   'err.nothing': ['车包里没有任何可转换内容', 'The pack contains nothing convertible'],
   'err.zip': ['zip 打包失败：{e}', 'zip failed: {e}'],
+  'err.noClothing': ['没有找到任何服装文件（.ydd / .ytd）', 'No clothing file found (.ydd / .ytd)'],
+  'err.clothingMode': ['这是服装包，请切到「服装」页签再转换', 'This is a clothing pack — switch to the Clothing tab and convert again'],
+
+  // ---- ELS ----
+  'note.elsMultiVcf': ['`{unit}` 里找到 {n} 份 VCF，用了 {pick}', '`{unit}` ships {n} VCFs — used {pick}'],
+  'note.elsRenamedVcf': ['VCF 由 `{from}` 改名为 `{to}`，与模型名 {model} 对齐（ELS 靠文件名找车）', 'Renamed VCF `{from}` → `{to}` so it matches model {model} (ELS looks cars up by file name)'],
+  'note.elsSirenOff': ['`{unit}`：{n} 台车的 sirenSettings 置 0 —— ELS 用 extras 点灯，原生警灯再闪一次会变成双闪', '`{unit}`: sirenSettings set to 0 on {n} vehicle(s) — ELS drives extras, native sirens would flash on top and double up'],
+  'note.elsCarcolsSirens': ['`{unit}` 的 carcols 里仍有 {n} 段 Sirens 定义，未删除（可能被原版车引用），sirenSettings 已断开', '`{unit}` carcols still carries {n} Sirens block(s); left in place (stock cars may reference them), sirenSettings detached'],
+  'note.elsBundled': ['包内带有 ELS-FiveM 资源本体，没有装进车资源；服务器需自行 `ensure ELS-FiveM`', 'The pack bundles the ELS-FiveM resource itself; it was not shipped inside the car — `ensure ELS-FiveM` on the server'],
+
+  'elsdoc.title': ['ELS 安装说明', 'ELS install notes'],
+  'elsdoc.intro': [
+    '这台车是按 ELS（Emergency Lighting System）做的：灯是模型的 extras，由 ELS 脚本开关。资源本身已经配好，只差把 VCF 交给 ELS 资源。',
+    'This car was built for ELS (Emergency Lighting System): its light heads are model extras switched by the script. The resource is already wired — the VCF just has to reach the ELS resource.',
+  ],
+  'elsdoc.step1': ['1. 这份资源里的 VCF', '1. The VCF in this resource'],
+  'elsdoc.step2': ['2. 把 VCF 放进 ELS 资源', '2. Put the VCF where ELS reads it'],
+  'elsdoc.step2note': ['把 els/ 下的 xml 复制到 ELS-FiveM/vcf/，文件名保持不变（ELS 按模型名找文件）', 'copy the xml from els/ into ELS-FiveM/vcf/ — keep the name, ELS matches it against the spawn name'],
+  'elsdoc.step3': ['3. 注册并启动', '3. Register and start'],
+  'elsdoc.step3text': [
+    '把上面的条目贴进 `ELS-FiveM/vcf.lua` 的 `vcf_files = { ... }`，然后 `ensure ELS-FiveM`，再 `ensure` 本资源。两者顺序无所谓，但 ELS 必须在服务器启动时就跑起来。',
+    'Paste the entries above into `vcf_files = { ... }` in `ELS-FiveM/vcf.lua`, then `ensure ELS-FiveM` and `ensure` this resource. Order between the two does not matter, but ELS has to be running when the server starts.',
+  ],
+  'elsdoc.why': ['为什么没有改 carcols', 'Why carcols was left alone'],
+  'elsdoc.why1': [
+    'ELS 车的灯是 extras（extra_1…），不是 siren1…siren20 骨骼，carcols 的 Sirens 对它不起作用。',
+    'An ELS car lights through extras (extra_1…), not siren1…siren20 bones, so a carcols Sirens entry does nothing for it.',
+  ],
+  'elsdoc.why2': [
+    '反过来，如果 carvariations 里还留着 sirenSettings，游戏会再按原生警灯闪一遍，表现为灯一直亮或双闪。已经把该值置 0。',
+    'The other way round, a leftover sirenSettings makes the game flash the car natively on top, which shows as lights stuck on or doubled. That value has been set to 0.',
+  ],
+  'elsdoc.why3': [
+    'VCF 里的模式、灯光组、警笛音都没动过 —— 这些属于脚本，改写只会让灯不对。',
+    'Patterns, light groups and siren tones in the VCF are untouched — they belong to the script, and rewriting them only makes the lights wrong.',
+  ],
+
+  // ---- clothing ----
+  'note.clothDup': ['服装文件重名，保留第一份：{name}', 'Duplicate clothing file — kept the first: {name}'],
+  'note.clothOversized': ['`{name}` 有 {size}，其中单张贴图超过 16 MiB 时客户端会整张跳过，游戏里会缺材质；请用 DDS 压缩或拆分成多个 ytd', '`{name}` is {size}; any single texture over 16 MiB is skipped by the client and shows up missing — recompress to DXT/BC or split the dictionary'],
+  'cr.by': ['由 Forge 从单机服装 / EUP 包转换，直接可流式。', 'Converted by Forge from a single-player clothing / EUP pack, ready to stream.'],
+  'cr.install': ['安装', 'Install'],
+  'cr.contents': ['内容', 'Contents'],
+  'cr.drawables': ['模型 {n} 个（.ydd / .ydr）', '{n} drawable(s) (.ydd / .ydr)'],
+  'cr.textures': ['贴图 {n} 个（.ytd）', '{n} texture file(s) (.ytd)'],
+  'cr.collection': ['集合', 'Collection'],
+  'cr.gender': ['性别', 'Gender'],
+  'cr.files': ['文件数', 'Files'],
+  'cr.slot': ['部件', 'Slot'],
+  'cr.count': ['文件数', 'Files'],
+  'cr.caveats': ['注意', 'Notes'],
+  'cr.caveat1': ['单机的 shop_ped_apparel.meta、pedalternatevariations、presetoutfits.ini 都没有带进来：它们是单机菜单用的，服务器上用不到，还会和已有集合打架。', 'shop_ped_apparel.meta, pedalternatevariations and presetoutfits.ini are not shipped: they are single-player menu data and would clash with collections the server already has.'],
+  'cr.caveat2': ['文件名就是槽位编号，不要改名；要换颜色只换 ytd 的内容，不要换名字。', 'File names are slot numbers — do not rename them. To change a look, replace the texture data, not the name.'],
+  'cr.caveat3': ['EUP 官方素材在 FiveM 上需要有效的 Element Club 订阅；自建服装包不受此限制。', 'The official EUP assets require an active Element Club tier on FiveM; your own clothing packs do not.'],
 
   'readme.by': ['由 Forge 从 GTA V 单机 add-on 车包自动转换。', 'Generated by Forge from a GTA V add-on vehicle pack.'],
   'readme.install': ['安装', 'Install'],
@@ -69,7 +129,10 @@ const LANGS = ['zh', 'en'];
 function t(lang, key, vars) {
   const row = TABLE[key];
   if (!row) return key;
-  let s = (lang === 'en' ? row[1] : row[0]) || row[0];
+  // A key added as a bare string (not a [zh, en] pair) still has to work:
+  // picking row[1] off a string returns a single character.
+  const text = Array.isArray(row) ? ((lang === 'en' ? row[1] : row[0]) || row[0]) : row;
+  let s = String(text);
   if (vars) {
     for (const k of Object.keys(vars)) s = s.split(`{${k}}`).join(String(vars[k]));
   }
