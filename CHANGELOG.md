@@ -5,36 +5,44 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.3.0] — 2026-12-07
 
+界面重做 + 交互补全。转换逻辑没动，ELS / 服装两条管线保持原样。
+
 ### Changed
-- **New visual language: frosted glass.** Dark and light are two parameter sets of
-  the same surface stack — an ambient light field underneath, glass panels that
-  blur it, one accent gradient reserved for state. Every control was re-skinned:
-  the drop target, cards, buttons, switches, the sheet, the onboarding card and
-  the toast. The monochrome palette is gone; the layout and copy are unchanged.
-- Segmented controls (mode switch, language, theme) now use a sliding pill
-  positioned by JS, so the selection glides instead of snapping.
-- Switches are pill tracks with a sliding glass knob; the primary action is a lit
-  gradient pill; focus rings are accent-coloured and visible on every control.
+- **新的视觉基底：磨砂玻璃。** 深色与浅色不再是两套配色，而是同一套表面参数的两组
+  取值——最底层是环境光（三团柔光和细网格），之上的玻璃面板把它模糊掉，强调色只留给
+  "状态"（进度、主按钮、选中项）。拖拽区、卡片、按钮、开关、设置抽屉、引导卡、toast
+  全部换皮。**版式和文案没变**，只换了观感，所以之前认识界面的人不用重新学。
+- 分段控件（车辆/服装、语言、主题）改成 JS 定位的滑动指示器，选中态平滑滑过去，
+  不再硬切。
+- 开关是胶囊轨道 + 玻璃滑块；主按钮是带高光的渐变胶囊；所有控件都有强调色焦点环。
+- 浅色主题单独调过：白玻璃上的白边框等于没有边，改成淡色描边 + 实阴影，
+  拖拽区的虚线圈也单独加深了。
 
 ### Added
-- **Live conversion feedback.** A docked strip shows a dot-field loader, the
-  current stage, percentage, elapsed time, a progress bar and a Cancel button.
-  Cancel is cooperative: the engine checks between files and stages, removes the
-  half-written resource, and puts the job back in the queue as "ready".
-- **Queue reordering** by dragging a row (the grip appears on hover), and a
-  "clear queue" action that removes everything not finished.
-- **Inline resource-name validation**: uppercase, illegal characters, the 64-char
-  limit and reserved folder names are flagged as you type, and Convert stays
-  disabled with an explanation until they are fixed.
-- **Result page**: "copy all model names" for pasting into a garage or job config,
-  and collapsible ELS / clothing sections.
+- **转换看得见。** 底部常驻状态条：点阵加载动画（8×8 点阵，两个焦点漂移，跟真实
+  任务状态绑定而非假进度）、当前阶段、百分比、累计耗时、进度条、取消按钮。
+- **取消**。协作式：引擎会在文件之间、阶段之间检查取消标志，删掉写了一半的资源目录，
+  任务退回"待转换"，不会在 `resources/` 里留半成品。
+- **队列排序**。拖动行即可调整顺序（把手悬停才出现，不干扰阅读）；另有"清空待转换"，
+  只清掉没跑完的，已完成的结果保留。
+- **资源名即时校验**。大写字母、非法字符、超过 64 字符、`stream`/`data`/`els`/`con`
+  这类保留名，边输边标红并给出原因；有非法名字时转换按钮禁用并解释为什么。
+- **结果页**："复制全部车型"一键把 spawn name 复制成多行，方便贴进车库或职业配置；
+  ELS 与服装区块可折叠，长结果页不再拖得老长。
 
 ### Fixed
-- `t()` returned the first character when a table entry was written as a plain
-  string instead of a `[zh, en]` pair; such entries are now read as-is.
-- The running strip could stay invisible when the compositor was throttled; it
-  now has no entrance animation and is anchored to the stage instead of the
-  document, so it never depends on scroll position.
+- `messages.t()` 在表格项被写成裸字符串（而不是 `[zh, en]` 对）时会返回**第一个字符**。
+  现在这类条目按原文返回。
+- 运行状态条原先靠入场动画淡入，在被节流的窗口里会停在 `opacity: 0` 完全不可见。
+  现在去掉入场动画、锚定到舞台底部，不再依赖滚动位置，也不受合成器影响。
+
+### Docs
+- 截图全部重拍：首页（中/英）、结果页、转换中、服装/EUP 结果、浅色主题、首次引导。
+- README 补了玻璃界面、实时反馈、队列、结果页四组特性说明。
+
+### Notes
+- 升级后旧配置直接沿用；主题、语言、输出目录都在，不需要重设。
+- 「减少动效」开关现在同时管点阵动画、滑动指示器和所有过渡，关掉后界面完全静止。
 
 ## [1.2.0] — 2026-12-07
 

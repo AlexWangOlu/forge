@@ -15,6 +15,17 @@
 
 ![Forge 主界面](docs/screenshot-home-zh.png)
 
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshot-result-en.png" alt="结果页" /></td>
+<td width="50%"><img src="docs/screenshot-running-zh.png" alt="转换中" /></td>
+</tr>
+<tr>
+<td><img src="docs/screenshot-clothing-zh.png" alt="服装 / EUP 结果" /></td>
+<td><img src="docs/screenshot-light-zh.png" alt="浅色主题" /></td>
+</tr>
+</table>
+
 ## 为什么写这个
 
 给服务器上新车，流程永远是：开 OpenIV → 翻三层 RPF → 把 `yft` / `ytd` 一个个导出来 →
@@ -137,7 +148,7 @@ mp_m_eup_cloth/  +  fxmanifest.lua  +  README.md（槽位表 / 集合表）
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshot-guide-zh.png" alt="首次引导" /></td>
-<td width="50%"><img src="docs/screenshot-result-en.png" alt="转换结果（English）" /></td>
+<td width="50%"><img src="docs/screenshot-home-en.png" alt="English UI" /></td>
 </tr>
 </table>
 

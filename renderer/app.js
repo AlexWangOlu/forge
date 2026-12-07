@@ -968,6 +968,9 @@ window.__dbg = {
   applyLang,
   applyMode,
   runUi,
+  applyTheme,
+  applyMotion,
+  clearJobs: () => { S.jobs = []; renderQueue(); updateRunButton(); },
   // programmatic reorder, used by the smoke harness to exercise the same
   // path the drag handlers take
   reorder: (fromId, toId) => {
