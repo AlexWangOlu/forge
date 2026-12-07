@@ -3,6 +3,38 @@
 All notable changes to Forge are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] — 2026-12-07
+
+### Added
+- **ELS support.** A pack that ships a VCF is packaged as an ELS vehicle instead of
+  being treated as a normal add-on car: the VCF is kept under `els/`, renamed to the
+  spawn name (ELS looks cars up by file name), `is_els 'true'` goes into
+  `fxmanifest.lua`, and a ready-to-paste `els/vcf.lua` plus `els/INSTALL.md` are
+  written. The VCF itself is never rewritten.
+- `sirenSettings` is set to `0` for ELS models — a leftover native siren setting
+  makes the game flash the car on top of the script's extras, which shows as lights
+  stuck on or doubled. The `carcols.meta` Sirens block is left alone.
+- **Clothing / EUP conversion.** A new mode turns a single-player EUP or clothing
+  pack into a streaming resource: `.ydd` / `.ydr` / `.ytd` go to `stream/` under
+  their original names, single-player shop meta, `pedalternatevariations`,
+  `presetoutfits.ini` and overriding `.ymt` copies are dropped, and the README
+  lists components, collections and files per slot.
+- Clothing packs are detected automatically when a folder or archive holds
+  drawables and no `dlc.rpf`, so dropping one on the Vehicles tab still works.
+- Textures over 16 MiB are reported by name: the client skips an oversized texture
+  silently and the garment shows up untextured.
+
+### Changed
+- The window has a Vehicles / Clothing switch; the drop target, hint text and the
+  result page follow it. The mod-kit switch only shows in vehicle mode.
+- The result page grew an ELS block (model, VCF name, light summary) and a clothing
+  block (slots per gender), and hides the vehicle list for clothing resources.
+
+### Docs
+- `docs/els.md` — how ELS and native sirens differ, what the converter changes and why.
+- `docs/eup-conversion.md` — EUP file layout, component slots, what has to be
+  dropped, the 16 MiB texture limit, `.ymt` handling and licensing.
+
 ## [1.1.0] — 2026-11-30
 
 ### Added

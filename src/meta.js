@@ -123,4 +123,51 @@ function setKitRef(text, kitName) {
   return text.replace(re, `<kits>\n        <Item>${kitName}</Item>\n      </kits>`);
 }
 
-module.exports = { read, write, vehicles, handling, carvariations, carcols, renumberKit, setKitRef };
+/** Set <sirenSettings value="0"/> for the given models. ELS cars get their
+ *  lights from extras driven by the script; a leftover native siren setting
+ *  makes the game flash them too, which shows as doubled or stuck lights. */
+function zeroSiren(text, modelNames) {
+  const want = new Set((modelNames || []).map((m) => String(m).toLowerCase()));
+  // A plain lazy match dies on the first nested </Item> (<colors><Item>…), so
+  // walk the depth ourselves: a model's block ends at the </Item> that brings
+  // the depth back to zero. Patches are applied in place — rebuilding a block
+  // would re-serialise <indices> content and mangle it.
+  const patches = [];
+  const token = /<Item>|<\/Item>/g;
+  let depth = 0;
+  let blockStart = -1;
+  let t;
+  while ((t = token.exec(text))) {
+    if (t[0] === '<Item>') {
+      if (depth === 0) blockStart = t.index;
+      depth++;
+    } else {
+      depth = Math.max(0, depth - 1);
+      if (depth !== 0) continue;
+      const blockEnd = t.index;
+      const body = text.slice(blockStart + '<Item>'.length, blockEnd);
+      const nameMatch = /<modelName>([^<]+)<\/modelName>/.exec(body);
+      if (nameMatch && want.has(nameMatch[1].trim().toLowerCase())) {
+        const sirenRe = /<sirenSettings\s+value="([^"]*)"\s*\/>/g;
+        let s;
+        while ((s = sirenRe.exec(body))) {
+          if (s[1].trim() === '0') continue;
+          const from = blockStart + '<Item>'.length + s.index;
+          patches.push([from, from + s[0].length]);
+        }
+      }
+      blockStart = -1;
+    }
+  }
+  if (!patches.length) return { text, changed: false, count: 0 };
+  let out = '';
+  let i = 0;
+  for (const [from, to] of patches.sort((a, b) => a[0] - b[0])) {
+    out += text.slice(i, from) + '<sirenSettings value="0"/>';
+    i = to;
+  }
+  out += text.slice(i);
+  return { text: out, changed: true, count: patches.length };
+}
+
+module.exports = { read, write, vehicles, handling, carvariations, carcols, renumberKit, setKitRef, zeroSiren };

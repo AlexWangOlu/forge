@@ -6,6 +6,7 @@ const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 const S = {
   view: 'home',
   lang: 'zh',
+  mode: 'vehicle',
   jobs: [],
   cfg: { outDir: '', theme: 'dark', motion: true, lang: 'zh', enableModKits: false, makeZip: true, onboarded: false },
   running: false,
@@ -68,11 +69,30 @@ function applyLang(lang, persist = true) {
   document.documentElement.lang = S.lang === 'zh' ? 'zh-CN' : 'en';
   window.ForgeI18n.apply(document, T);
   for (const b of $$('#cfg-lang button')) b.classList.toggle('is-on', b.dataset.lang === S.lang);
+  applyMode(S.mode);
   if (S.jobs.length) renderQueue();
   if (S.lastSummary) showResult(S.lastSummary);
   if (!$('#onboard').hidden) renderOb();
   updateRunButton();
   if (persist) window.api.setConfig({ lang: S.lang });
+}
+
+/* ---------------- mode (vehicle / clothing) ---------------- */
+function applyMode(mode, persist = false) {
+  S.mode = mode === 'clothing' ? 'clothing' : 'vehicle';
+  for (const b of $$('#mode-seg button')) {
+    const on = b.dataset.mode === S.mode;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  // Per-mode copy: the drop target has to promise the right thing, and the
+  // mod-kit switch only means something for vehicles.
+  $('#drop-title').textContent = T(`drop.title.${S.mode}`);
+  $('#drop-hint').textContent = T(`drop.hint.${S.mode}`);
+  $('#drop-sub').textContent = T(`drop.sub.${S.mode}`);
+  $('#lede').innerHTML = T(`hero.lede.${S.mode}`);
+  $('#opt-kits-wrap').hidden = S.mode !== 'vehicle';
+  if (persist) window.api.setConfig({ mode: S.mode });
 }
 
 /* ---------------- onboarding ---------------- */
@@ -174,6 +194,7 @@ function addPaths(paths) {
       path: p,
       label: baseName(p),
       name: '',
+      mode: S.mode,
       status: 'ready',
       stage: '',
       pct: 0,
@@ -220,7 +241,7 @@ function renderQueue() {
     row.innerHTML = `
       <span class="q-dot"></span>
       <div class="q-main">
-        <div class="q-name" title="${escapeHtml(j.path)}">${escapeHtml(j.label)}</div>
+        <div class="q-name" title="${escapeHtml(j.path)}">${escapeHtml(j.label)}<span class="q-mode">${escapeHtml(T('mode.tag.' + (j.mode || S.mode)))}</span></div>
         <div class="q-meta">${escapeHtml(j.status === 'running' ? j.stage || T('status.running') : j.error || j.path)}</div>
       </div>
       <input class="q-name-input" placeholder="${escapeHtml(T('queue.placeholder'))}" value="${escapeHtml(j.name)}" spellcheck="false" />
@@ -268,6 +289,7 @@ async function startRun() {
     const res = await window.api.run({
       inputPath: job.path,
       name: job.name || undefined,
+      mode: job.mode,
       outDir: S.cfg.outDir,
       lang: S.lang,
       enableModKits: $('#opt-kits').checked,
@@ -311,42 +333,36 @@ function showResult(sum) {
   S.lastSummary = sum;
   setView('result');
 
+  const isClothing = sum.mode === 'clothing';
   $('#res-name').textContent = sum.resourceName;
-  $('#res-sub').textContent = T('result.sub', { s: sum.elapsed, u: sum.units.length, size: sum.stats.modelSize });
+  $('#res-sub').textContent = isClothing
+    ? T('result.subCloth', {
+        s: sum.elapsed,
+        d: sum.clothing.drawables,
+        t: sum.clothing.textures,
+        size: sum.stats.modelSize,
+      })
+    : T('result.sub', { s: sum.elapsed, u: sum.units.length, size: sum.stats.modelSize });
 
-  const vehCount = sum.units.reduce((a, u) => a + u.vehicles.length, 0);
-  $('#res-stats').innerHTML = [
-    [T('stat.models'), sum.stats.models],
-    [T('stat.metas'), sum.stats.metas],
-    [T('stat.vehicles'), vehCount],
-  ]
+  const vehCount = (sum.units || []).reduce((a, u) => a + u.vehicles.length, 0);
+  const stats = isClothing
+    ? [
+        [T('stat.drawables'), sum.clothing.drawables],
+        [T('stat.textures'), sum.clothing.textures],
+        [T('stat.sets'), sum.clothing.collections.length],
+      ]
+    : [
+        [T('stat.models'), sum.stats.models],
+        [T('stat.metas'), sum.stats.metas],
+        [T('stat.vehicles'), vehCount],
+      ];
+  $('#res-stats').innerHTML = stats
     .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${escapeHtml(k)}</span></div>`)
     .join('');
 
-  const rows = [];
-  for (const u of sum.units) {
-    if (!u.vehicles.length) {
-      rows.push(`<div class="veh-row"><span class="veh-model" style="color:var(--faint)">${escapeHtml(u.name)}</span><span class="veh-tag">${escapeHtml(T('veh.noMeta'))}</span><span></span></div>`);
-      continue;
-    }
-    for (const v of u.vehicles) {
-      rows.push(`
-        <div class="veh-row">
-          <span class="veh-model">${escapeHtml(v.modelName)}</span>
-          <span class="veh-tag">${escapeHtml(u.name)}${v.audioNameHash ? ' · ' + escapeHtml(v.audioNameHash) : ''}</span>
-          <button class="veh-copy" data-model="${escapeHtml(v.modelName)}">${escapeHtml(T('btn.copy'))}</button>
-        </div>`);
-    }
-  }
-  const list = $('#res-vehicles');
-  list.innerHTML = rows.join('') || `<div class="veh-row"><span class="veh-tag">${escapeHtml(T('veh.empty'))}</span></div>`;
-  for (const b of list.querySelectorAll('.veh-copy')) {
-    b.addEventListener('click', async () => {
-      await window.api.copy(b.dataset.model);
-      toast(T('toast.copied', { x: b.dataset.model }));
-    });
-  }
-  $('#res-veh-count').textContent = T('result.count', { n: vehCount });
+  renderEls(sum);
+  renderClothing(sum);
+  renderVehicles(sum, vehCount);
 
   const ensure = `ensure ${sum.resourceName}`;
   $('#res-ensure').textContent = ensure;
@@ -363,6 +379,87 @@ function showResult(sum) {
   zip.hidden = !sum.zipPath;
   zip.onclick = () => window.api.reveal(sum.zipPath);
   $('#btn-open').onclick = () => window.api.open(sum.outRoot);
+}
+
+/* ELS block: what the car expects, and what the admin still has to copy. */
+function renderEls(sum) {
+  const wrap = $('#res-els-wrap');
+  const els = sum && sum.els;
+  wrap.hidden = !els;
+  if (!els) return;
+  $('#res-els-note').textContent = T('result.elsCount', { n: els.files.length });
+  $('#res-els').innerHTML = els.files
+    .map(
+      (f) => `
+      <li class="els-row">
+        <span class="els-model">${escapeHtml(f.model)}</span>
+        <span class="els-lights">${escapeHtml(f.lights)}</span>
+        <button class="veh-copy" data-vcf="${escapeHtml(f.file)}">${escapeHtml(T('btn.copyName'))}</button>
+      </li>`,
+    )
+    .join('');
+  for (const b of $('#res-els').querySelectorAll('.veh-copy')) {
+    b.addEventListener('click', async () => {
+      await window.api.copy(b.dataset.vcf);
+      toast(T('toast.copied', { x: b.dataset.vcf }));
+    });
+  }
+}
+
+function renderClothing(sum) {
+  const wrap = $('#res-cloth-wrap');
+  const c = sum && sum.clothing;
+  wrap.hidden = !c;
+  if (!c) return;
+  $('#res-cloth-note').textContent = c.droppedMeta
+    ? T('result.clothDropped', { n: c.droppedMeta })
+    : '';
+  const rows = [];
+  for (const comp of c.components || []) {
+    // The UI dictionary knows the slot name in the current language; the
+    // converter's English name is the fallback for anything unmapped.
+    const keyed = T('slot.' + comp.n);
+    const name = keyed === 'slot.' + comp.n ? comp.name : keyed;
+    rows.push(
+      `<div class="cloth-row"><span class="cloth-slot">${comp.n}</span><span class="cloth-name">${escapeHtml(name)}</span><span class="cloth-tag">${escapeHtml(comp.gender)}</span><b>${comp.count}</b></div>`,
+    );
+  }
+  if (!rows.length) rows.push(`<div class="cloth-row"><span class="cloth-tag">${escapeHtml(T('veh.empty'))}</span></div>`);
+  $('#res-cloth').innerHTML = rows.join('');
+}
+
+function renderVehicles(sum, vehCount) {
+  const wrap = $('#res-vehicles-wrap');
+  const has = (sum.units || []).length > 0;
+  wrap.hidden = !has;
+  if (!has) return;
+  const rows = [];
+  for (const u of sum.units) {
+    if (!u.vehicles.length) {
+      rows.push(`<div class="veh-row"><span class="veh-model" style="color:var(--faint)">${escapeHtml(u.name)}</span><span class="veh-tag">${escapeHtml(T('veh.noMeta'))}</span><span></span></div>`);
+      continue;
+    }
+    for (const v of u.vehicles) {
+      const extras = [];
+      if (v.audioNameHash) extras.push(v.audioNameHash);
+      if (u.els && u.els.model === v.modelName) extras.push('ELS');
+      rows.push(`
+        <div class="veh-row">
+          <span class="veh-model">${escapeHtml(v.modelName)}</span>
+          <span class="veh-tag">${escapeHtml(u.name)}${extras.length ? ' · ' + escapeHtml(extras.join(' · ')) : ''}</span>
+          <button class="veh-copy" data-model="${escapeHtml(v.modelName)}">${escapeHtml(T('btn.copy'))}</button>
+        </div>`);
+    }
+  }
+  const list = $('#res-vehicles');
+  list.innerHTML = rows.join('') || `<div class="veh-row"><span class="veh-tag">${escapeHtml(T('veh.empty'))}</span></div>`;
+  for (const b of list.querySelectorAll('.veh-copy')) {
+    b.addEventListener('click', async () => {
+      await window.api.copy(b.dataset.model);
+      toast(T('toast.copied', { x: b.dataset.model }));
+    });
+  }
+  $('#res-veh-count').textContent = T('result.count', { n: vehCount });
 }
 
 /* ---------------- settings ---------------- */
@@ -408,8 +505,8 @@ function wire() {
   const title = $('#drop-title');
   const sub = $('#drop-sub');
   const resetDrop = () => {
-    title.textContent = T('drop.title');
-    sub.textContent = T('drop.sub');
+    title.textContent = T(`drop.title.${S.mode}`);
+    sub.textContent = T(`drop.sub.${S.mode}`);
   };
 
   drop.addEventListener('click', async () => {
@@ -474,6 +571,10 @@ function wire() {
   $('#opt-kits').onchange = (e) => window.api.setConfig({ enableModKits: e.target.checked });
   $('#opt-zip').onchange = (e) => window.api.setConfig({ makeZip: e.target.checked });
 
+  for (const b of $$('#mode-seg button')) {
+    b.onclick = () => applyMode(b.dataset.mode, true);
+  }
+
   $('#btn-github').onclick = () => { if (S.info.repo) window.api.external(S.info.repo); };
   $('#btn-copyinfo').onclick = async () => {
     await window.api.copy(`Forge ${S.info.version} · RPF7 engine · ${S.info.repo || ''}`.trim());
@@ -536,6 +637,7 @@ async function init() {
   $('#out-label').title = S.cfg.outDir || '';
 
   applyLang(S.cfg.lang || 'zh', false);
+  applyMode(S.cfg.mode || 'vehicle');
   setRail(null);
   setView('home');
   renderQueue();
@@ -553,6 +655,7 @@ window.__dbg = {
   showResult,
   renderQueue,
   applyLang,
+  applyMode,
   onboarding: { start: startOnboarding, next: obNext, prev: obPrev, finish: finishOnboarding, index: () => obIndex },
   viewIds: ['home', 'result'],
 };

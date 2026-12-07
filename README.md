@@ -7,7 +7,7 @@
 **把 GTA V 车包，变成 FiveM 资源。**
 *Turn GTA V vehicle packs into ready-to-stream FiveM resources.*
 
-[![release](https://img.shields.io/badge/release-v1.1.0-000000?style=flat-square)](../../releases)
+[![release](https://img.shields.io/badge/release-v1.2.0-000000?style=flat-square)](../../releases)
 [![license](https://img.shields.io/badge/license-MIT-000000?style=flat-square)](LICENSE)
 [![platform](https://img.shields.io/badge/platform-Windows%20x64-000000?style=flat-square)](#)
 
@@ -53,6 +53,20 @@ in the conversion log.
 25silver_pack/  +  README.md  +  （可选）zip
 ```
 
+换成服装包：
+
+```
+eup/ 或 EUP.zip
+      │  枚举 .ydd .ydr .ytd .ymt .meta .ini
+      ▼
+  ydd · ydr · ytd          →  stream/（原名，不改名）
+  shop_ped_apparel.meta
+  pedalternatevariations.meta
+  presetoutfits.ini        →  丢弃（单机菜单专用）
+      ▼
+mp_m_eup_cloth/  +  fxmanifest.lua  +  README.md（槽位表 / 集合表）
+```
+
 生成结果自带 `README.md`（安装步骤、车辆表、转换记录），结果页直接给出可复制的 `ensure` 行。
 
 ## 特性
@@ -61,6 +75,10 @@ in the conversion log.
 - **Gen8 / Gen9 判别**：`Legacy/` 与 `Enhanced/` 并存时强制取 Legacy，避免 `Invalid fixup`。
 - **meta 不挑路径**：`data/`、`common/data/`、`common/data/levels/gta5/` 都能认。
 - **冲突自愈**：多个包抢同一个套件 id 时自动让号，并同步改 `carvariations` 的引用。
+- **ELS 感知**：包里带 VCF 时按 ELS 打包——VCF 保留到 `els/` 并改成 spawn name、
+  manifest 写 `is_els 'true'`、`sirenSettings` 断成 0，另附 `vcf.lua` 片段与安装说明。
+- **服装 / EUP**：`.ydd` / `.ydr` / `.ytd` 原名进 `stream/`，单机 shop / outfit 元数据丢弃，
+  README 列出每个部件、每个性别、每个集合的文件数。
 - **避坑**：原版 `vehiclelayouts.meta` 完整副本（>200 条布局）跳过，不覆盖基础布局；空壳 `*_mods.rpf` 直接忽略。
 - **可选开关**：把 `0_default_modkit` 接回车包自带套件；同时输出 zip。
 - **中英双语**：界面、转换日志、生成的 README 跟随语言设置。
@@ -70,19 +88,47 @@ in the conversion log.
 
 | 版本 | 文件 | 说明 |
 | --- | --- | --- |
-| 安装版 | `Forge-Setup-1.1.0.exe` | 78 MB。向导可选安装盘符与目录，建桌面 / 开始菜单快捷方式 |
-| 免安装版 | `Forge-Portable-1.1.0.exe` | 72 MB。单文件，双击即用，不写注册表 |
+| 安装版 | `Forge-Setup-1.2.0.exe` | 78 MB。向导可选安装盘符与目录，建桌面 / 开始菜单快捷方式 |
+| 免安装版 | `Forge-Portable-1.2.0.exe` | 72 MB。单文件，双击即用，不写注册表 |
 
 去 [Releases](../../releases) 下载。安装版默认装到 `%LOCALAPPDATA%\Programs\Forge`，在向导里可以改成 `D:\Tools\Forge` 之类。
 
 ## 使用
 
-1. 拖入 `.7z` / `.zip` / `.rar` / `dlc.rpf`，或直接拖文件夹。
-2. 队列里可改资源名，留空则按车包名自动生成。
-3. 点「开始转换」，完成后结果页给车辆列表、`ensure` 行、转换记录。
-4. 「打开文件夹」→ 把资源目录放进服务器 `resources/` → `ensure` 行写进 `server.cfg`。
+1. 顶部选「车辆」或「服装 / EUP」。
+2. 拖入 `.7z` / `.zip` / `.rar` / `dlc.rpf`（车辆）或 EUP / 服装包文件夹（服装），也可以直接拖文件夹。
+3. 队列里可改资源名，留空则按车包名 / 集合名自动生成。
+4. 点「开始转换」，完成后结果页给车辆列表（服装则是部件表）、`ensure` 行、转换记录。
+5. 「打开文件夹」→ 把资源目录放进服务器 `resources/` → `ensure` 行写进 `server.cfg`。
 
 首次启动有四步引导；想重看：设置 → 帮助 → 重新查看新手引导。
+
+## ELS 车包
+
+包里带 VCF 时，Forge 按 ELS 打包，不改任何 carcols：
+
+- VCF 保留到 `els/`，**改名成 spawn name**（ELS 靠文件名找车）；
+- `fxmanifest.lua` 加 `is_els 'true'`；
+- `carvariations.meta` 里该车的 `sirenSettings` 置 `0`——否则脚本点的 extras 和原生警灯会叠在一起闪；
+- 附带 `els/vcf.lua`（贴进 `ELS-FiveM/vcf.lua` 即可）和 `els/INSTALL.md`。
+
+服务端还需要 `ensure ELS-FiveM`。详见 [docs/els.md](docs/els.md)。
+
+> 反方向（ELS → 非 ELS）需要把灯光 extra 的几何绑到 `siren1…siren20` 骨骼，
+> 属于模型编辑，不在工具范围内。
+
+## 服装 / EUP
+
+把单机 EUP 包或普通服装包拖进「服装」模式：
+
+- `.ydd` / `.ydr` / `.ytd` **原名**进 `stream/`（名字就是槽位，不能改）；
+- `shop_ped_apparel.meta`、`pedalternatevariations.meta`、`presetoutfits.ini` 丢弃；
+- 覆盖原版集合的 `.ymt` 副本丢弃，add-on 集合的 `.ymt` 保留（见下）；
+- 单张贴图超 16 MiB 会在转换记录里点名（客户端会静默跳过）。
+
+调研与细节：[docs/eup-conversion.md](docs/eup-conversion.md)。
+
+> `.ymt` 目前用名字启发式判断 add-on / 覆盖原版集合。复杂的商业包建议人工核对一次。
 
 <table>
 <tr>
@@ -127,8 +173,9 @@ export ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-
 ```
 
 测试分两层：`selftest` 用手写的 RPF7 构造器造样例，再拿真实车包做回归（模型数、meta 数、
-套件让号、`stream/` 全是 `RSC7`）；`smoke` 在真窗口里跑一遍引导、语言切换、队列、
-结果页、设置抽屉，抛出 `problems` 数组，非空即失败。
+套件让号、`stream/` 全是 `RSC7`；ELS 的 VCF 改名 / `is_els` / `sirenSettings` 归零；
+服装的槽位识别与单机元数据丢弃）；`smoke` 在真窗口里跑一遍引导、语言切换、模式切换、
+队列、车辆 / ELS / 服装三种结果页、设置抽屉，抛出 `problems` 数组，非空即失败。
 
 发布到 GitHub（建仓库、推源码、建 Release、传两个 exe，一条命令）：
 
@@ -147,6 +194,17 @@ GITHUB_TOKEN=ghp_xxx node scripts/publish.js
 **加密 RPF？**
 `AES` / `NG` 需要密钥，工具会明确报错并跳过，不会产出空资源。
 
+**ELS 车进游戏没灯？**
+先看 `ensure ELS-FiveM` 有没有起，再把 `els/<模型名>.xml` 放进 `ELS-FiveM/vcf/`、
+在 `vcf.lua` 的 `vcf_files` 里登记。改完要**完全退出 FiveM 再进**。详见 [docs/els.md](docs/els.md)。
+
+**衣服穿上了但没材质？**
+多半是单张贴图超 16 MiB 被客户端跳过。看结果页转换记录里点名的那张 `.ytd`，
+用 DXT/BC 重压或拆成多个字典。
+
+**拖服装包被提示切到「服装」页签？**
+车辆模式遇到没有 `dlc.rpf` 的服装包会拦下，避免产出空资源。切过去再转即可。
+
 **日志？**
 `%APPDATA%\Forge\forge.log`。
 
@@ -162,17 +220,23 @@ MIT © 2026 oulu
 
 **Forge** converts GTA V add-on vehicle packs into FiveM resources. Drop a
 `.7z` / `.zip` / `.rar` / `dlc.rpf` in, get `stream/`, `data/`, a generated
-`fxmanifest.lua` and a `README.md` you can ship.
+`fxmanifest.lua` and a `README.md` you can ship. The Clothing tab does the same
+for EUP / clothing packs.
 
 - Recursive RPF7 extraction — nested containers, raw deflate, binary and resource entries.
 - Picks `Legacy/` over `Enhanced/` automatically; Gen9 assets make FiveM throw `Invalid fixup`.
 - Finds metas anywhere (`data/`, `common/data/`, `common/data/levels/gta5/`).
 - Renumbers colliding mod-kit ids and keeps `carvariations` in sync.
 - Skips stock `vehiclelayouts.meta` copies so base layouts stay intact.
+- **ELS aware:** a pack with a VCF keeps it in `els/` under the spawn name, declares
+  `is_els 'true'`, zeroes `sirenSettings` (so native sirens don't flash on top of the
+  script's extras) and ships a paste-ready `vcf.lua` plus `INSTALL.md`.
+- **Clothing / EUP:** `.ydd` / `.ydr` / `.ytd` streamed under their original names,
+  single-player shop meta and outfit presets dropped, slots and collections listed.
 - Chinese + English UI, logs and generated README. Everything local.
 
-**Install:** `Forge-Setup-1.1.0.exe` (78 MB, wizard lets you pick the drive and folder,
-creates shortcuts) or `Forge-Portable-1.1.0.exe` (72 MB, single file, no install).
+**Install:** `Forge-Setup-1.2.0.exe` (78 MB, wizard lets you pick the drive and folder,
+creates shortcuts) or `Forge-Portable-1.2.0.exe` (72 MB, single file, no install).
 
 **Build:** `npm install && npm run dist`. Tests: `npm run selftest`, `npm run smoke`.
 

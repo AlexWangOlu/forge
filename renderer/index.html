@@ -14,7 +14,7 @@
   <div class="brand">
     <span class="mark" aria-hidden="true"></span>
     <span class="word">FORGE</span>
-    <span class="ver" id="ver">1.1.0</span>
+    <span class="ver" id="ver">1.2.0</span>
   </div>
   <div class="winctl">
     <button id="btn-min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
@@ -29,8 +29,12 @@
   <!-- ============ HOME ============ -->
   <section class="view" data-view="home">
     <div class="hero">
+      <div class="seg mode" id="mode-seg" role="tablist">
+        <button data-mode="vehicle" role="tab" data-i18n="mode.vehicle"></button>
+        <button data-mode="clothing" role="tab" data-i18n="mode.clothing"></button>
+      </div>
       <h1><span data-i18n="hero.line1"></span><br /><span data-i18n="hero.line2"></span></h1>
-      <p class="lede" data-i18n-html="hero.lede"></p>
+      <p class="lede" id="lede" data-i18n-html="hero.lede"></p>
     </div>
 
     <div class="drop" id="drop" tabindex="0">
@@ -42,7 +46,7 @@
         <b id="drop-title" data-i18n="drop.title"></b>
         <span id="drop-sub" data-i18n="drop.sub"></span>
       </div>
-      <span class="drop-hint" data-i18n="drop.hint"></span>
+      <span class="drop-hint" id="drop-hint" data-i18n="drop.hint"></span>
     </div>
 
     <div class="queue" id="queue" hidden>
@@ -54,7 +58,7 @@
     </div>
 
     <div class="options" id="options">
-      <label class="switch-row">
+      <label class="switch-row" id="opt-kits-wrap">
         <span data-i18n="opt.kits"></span>
         <input type="checkbox" id="opt-kits" />
         <i></i>
@@ -96,13 +100,32 @@
 
     <div class="stats" id="res-stats"></div>
 
+    <div id="res-els-wrap" hidden>
+      <div class="section-head">
+        <span data-i18n="result.els"></span>
+        <span class="muted" id="res-els-note"></span>
+      </div>
+      <ul class="els-list" id="res-els"></ul>
+      <p class="els-hint" data-i18n="result.elsHint"></p>
+    </div>
+
+    <div id="res-cloth-wrap" hidden>
+      <div class="section-head">
+        <span data-i18n="result.outfits"></span>
+        <span class="muted" id="res-cloth-note"></span>
+      </div>
+      <div class="cloth-grid" id="res-cloth"></div>
+    </div>
+
     <div class="ensure-row">
       <code id="res-ensure">ensure —</code>
       <button class="veh-copy" id="btn-copy-ensure" data-i18n="btn.copy"></button>
     </div>
 
-    <div class="section-head"><span data-i18n="result.vehicles"></span><span class="muted" id="res-veh-count"></span></div>
-    <div class="veh-list" id="res-vehicles"></div>
+    <div id="res-vehicles-wrap">
+      <div class="section-head"><span data-i18n="result.vehicles"></span><span class="muted" id="res-veh-count"></span></div>
+      <div class="veh-list" id="res-vehicles"></div>
+    </div>
 
     <div id="res-notes-wrap">
       <div class="section-head"><span data-i18n="result.notes"></span></div>

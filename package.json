@@ -1,8 +1,8 @@
 {
   "name": "forge",
   "productName": "Forge",
-  "version": "1.1.0",
-  "description": "Convert GTA V add-on vehicle packs (dlc.rpf / 7z / zip) into ready-to-stream FiveM resources.",
+  "version": "1.2.0",
+  "description": "Convert GTA V add-on vehicle packs (dlc.rpf / 7z / zip) into ready-to-stream FiveM resources; understands ELS vehicles and converts EUP / clothing packs.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -34,7 +34,10 @@
     "rpf",
     "converter",
     "electron",
-    "vehicle"
+    "vehicle",
+    "els",
+    "eup",
+    "clothing"
   ],
   "build": {
     "appId": "com.oulu.forge",
