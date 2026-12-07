@@ -8,13 +8,14 @@
 </head>
 <body>
 
+<div class="ambient" aria-hidden="true"></div>
 <div class="grain"></div>
 
 <header class="titlebar">
   <div class="brand">
     <span class="mark" aria-hidden="true"></span>
     <span class="word">FORGE</span>
-    <span class="ver" id="ver">1.2.0</span>
+    <span class="ver" id="ver">1.3.0</span>
   </div>
   <div class="winctl">
     <button id="btn-min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
@@ -26,10 +27,32 @@
 <div class="rail"><i id="rail"></i></div>
 
 <main>
+
+  <!-- ============ RUNNING DOCK ============ -->
+  <!-- Anchored to the bottom of the stage rather than the document: the strip
+       shows what is happening right now, so it must not depend on scroll. -->
+  <div class="running-dock" id="running" hidden aria-live="polite">
+    <div class="running">
+      <div class="dotgrid" id="dotgrid" aria-hidden="true"></div>
+      <div class="run-main">
+        <div class="run-stage" id="run-stage">—</div>
+        <div class="run-meta">
+          <span id="run-file"></span>
+          <span class="run-sep">·</span>
+          <span id="run-pct">0%</span>
+          <span class="run-sep">·</span>
+          <span id="run-time">0.0s</span>
+        </div>
+        <div class="run-bar"><i id="run-bar"></i></div>
+      </div>
+      <button class="ghost small" id="btn-cancel" data-i18n="btn.cancel"></button>
+    </div>
+  </div>
   <!-- ============ HOME ============ -->
   <section class="view" data-view="home">
     <div class="hero">
       <div class="seg mode" id="mode-seg" role="tablist">
+        <span class="seg-pill" aria-hidden="true"></span>
         <button data-mode="vehicle" role="tab" data-i18n="mode.vehicle"></button>
         <button data-mode="clothing" role="tab" data-i18n="mode.clothing"></button>
       </div>
@@ -52,7 +75,10 @@
     <div class="queue" id="queue" hidden>
       <div class="section-head">
         <span data-i18n="queue.title"></span>
-        <span class="muted" id="q-count"></span>
+        <span class="head-acts">
+          <span class="muted" id="q-count"></span>
+          <button class="veh-copy" id="btn-clear-queue" data-i18n="queue.clear"></button>
+        </span>
       </div>
       <div class="q-list" id="q-list"></div>
     </div>
@@ -103,7 +129,10 @@
     <div id="res-els-wrap" hidden>
       <div class="section-head">
         <span data-i18n="result.els"></span>
-        <span class="muted" id="res-els-note"></span>
+        <span class="head-acts">
+          <span class="muted" id="res-els-note"></span>
+          <button class="veh-copy" id="btn-els-toggle" data-i18n="btn.collapse"></button>
+        </span>
       </div>
       <ul class="els-list" id="res-els"></ul>
       <p class="els-hint" data-i18n="result.elsHint"></p>
@@ -112,7 +141,10 @@
     <div id="res-cloth-wrap" hidden>
       <div class="section-head">
         <span data-i18n="result.outfits"></span>
-        <span class="muted" id="res-cloth-note"></span>
+        <span class="head-acts">
+          <span class="muted" id="res-cloth-note"></span>
+          <button class="veh-copy" id="btn-cloth-toggle" data-i18n="btn.collapse"></button>
+        </span>
       </div>
       <div class="cloth-grid" id="res-cloth"></div>
     </div>
@@ -123,7 +155,13 @@
     </div>
 
     <div id="res-vehicles-wrap">
-      <div class="section-head"><span data-i18n="result.vehicles"></span><span class="muted" id="res-veh-count"></span></div>
+      <div class="section-head">
+        <span data-i18n="result.vehicles"></span>
+        <span class="head-acts">
+          <span class="muted" id="res-veh-count"></span>
+          <button class="veh-copy" id="btn-copy-models" data-i18n="btn.copyAll"></button>
+        </span>
+      </div>
       <div class="veh-list" id="res-vehicles"></div>
     </div>
 
@@ -142,6 +180,7 @@
     </footer>
   </section>
 </main>
+
 
 <!-- ============ SETTINGS SHEET ============ -->
 <div class="scrim" id="scrim" hidden></div>
@@ -162,6 +201,7 @@
   <div class="field">
     <label data-i18n="settings.lang"></label>
     <div class="seg" id="cfg-lang">
+      <span class="seg-pill" aria-hidden="true"></span>
       <button data-lang="zh">简体中文</button>
       <button data-lang="en">English</button>
     </div>
@@ -170,6 +210,7 @@
   <div class="field">
     <label data-i18n="settings.theme"></label>
     <div class="seg" id="cfg-theme">
+      <span class="seg-pill" aria-hidden="true"></span>
       <button data-theme="dark" data-i18n="settings.dark"></button>
       <button data-theme="light" data-i18n="settings.light"></button>
     </div>

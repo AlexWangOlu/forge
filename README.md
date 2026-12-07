@@ -7,7 +7,7 @@
 **把 GTA V 车包，变成 FiveM 资源。**
 *Turn GTA V vehicle packs into ready-to-stream FiveM resources.*
 
-[![release](https://img.shields.io/badge/release-v1.2.0-000000?style=flat-square)](../../releases)
+[![release](https://img.shields.io/badge/release-v1.3.0-000000?style=flat-square)](../../releases)
 [![license](https://img.shields.io/badge/license-MIT-000000?style=flat-square)](LICENSE)
 [![platform](https://img.shields.io/badge/platform-Windows%20x64-000000?style=flat-square)](#)
 
@@ -81,6 +81,10 @@ mp_m_eup_cloth/  +  fxmanifest.lua  +  README.md（槽位表 / 集合表）
   README 列出每个部件、每个性别、每个集合的文件数。
 - **避坑**：原版 `vehiclelayouts.meta` 完整副本（>200 条布局）跳过，不覆盖基础布局；空壳 `*_mods.rpf` 直接忽略。
 - **可选开关**：把 `0_default_modkit` 接回车包自带套件；同时输出 zip。
+- **转换看得见**：运行时底部常驻一条状态条——点阵加载、当前阶段、百分比、耗时、进度条，随时可取消（会清掉半成品）。
+- **队列顺手**：拖动行排序、一键清空待转换、资源名边输边校验（大写/非法字符/保留名都会拦住）。
+- **结果页**：一键复制全部车型名，ELS / 服装区块可折叠。
+- **玻璃界面**：环境光打底 + 磨砂玻璃面板 + 单一强调色，深浅两套主题共用一套表面参数。
 - **中英双语**：界面、转换日志、生成的 README 跟随语言设置。
 - **纯本地**：不联网、不上传，解析全在本机。
 
@@ -88,8 +92,8 @@ mp_m_eup_cloth/  +  fxmanifest.lua  +  README.md（槽位表 / 集合表）
 
 | 版本 | 文件 | 说明 |
 | --- | --- | --- |
-| 安装版 | `Forge-Setup-1.2.0.exe` | 78 MB。向导可选安装盘符与目录，建桌面 / 开始菜单快捷方式 |
-| 免安装版 | `Forge-Portable-1.2.0.exe` | 72 MB。单文件，双击即用，不写注册表 |
+| 安装版 | `Forge-Setup-1.3.0.exe` | 78 MB。向导可选安装盘符与目录，建桌面 / 开始菜单快捷方式 |
+| 免安装版 | `Forge-Portable-1.3.0.exe` | 72 MB。单文件，双击即用，不写注册表 |
 
 去 [Releases](../../releases) 下载。安装版默认装到 `%LOCALAPPDATA%\Programs\Forge`，在向导里可以改成 `D:\Tools\Forge` 之类。
 
@@ -233,10 +237,15 @@ for EUP / clothing packs.
   script's extras) and ships a paste-ready `vcf.lua` plus `INSTALL.md`.
 - **Clothing / EUP:** `.ydd` / `.ydr` / `.ytd` streamed under their original names,
   single-player shop meta and outfit presets dropped, slots and collections listed.
+- **Live feedback:** a docked strip with a dot-field loader, stage, percentage,
+  elapsed time and Cancel (cancelling removes the half-written resource).
+- **Queue:** drag to reorder, clear unfinished jobs, resource names validated as
+  you type.
+- **Frosted glass UI** with light and dark themes sharing one surface stack.
 - Chinese + English UI, logs and generated README. Everything local.
 
-**Install:** `Forge-Setup-1.2.0.exe` (78 MB, wizard lets you pick the drive and folder,
-creates shortcuts) or `Forge-Portable-1.2.0.exe` (72 MB, single file, no install).
+**Install:** `Forge-Setup-1.3.0.exe` (78 MB, wizard lets you pick the drive and folder,
+creates shortcuts) or `Forge-Portable-1.3.0.exe` (72 MB, single file, no install).
 
 **Build:** `npm install && npm run dist`. Tests: `npm run selftest`, `npm run smoke`.
 

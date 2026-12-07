@@ -19,6 +19,30 @@ const META_TYPES = {
 };
 const ARCHIVE_EXT = new Set(['.7z', '.zip', '.rar']);
 
+/** Thrown when the user hits Cancel. The caller turns this into
+ *  { cancelled: true } rather than an error, and the partial output is
+ *  removed so nothing half-written ends up in the server's resources/. */
+class Cancelled extends Error {
+  constructor() {
+    super('cancelled');
+    this.name = 'Cancelled';
+    this.cancelled = true;
+  }
+}
+
+/** Check between files: a long pack is thousands of small writes, and this
+ *  is cheap enough to call per file. */
+function checkpoint(token) {
+  if (token && token.cancelled) throw new Cancelled();
+}
+
+/** Awaited between stages so the IPC cancel message gets a chance to land
+ *  before the next chunk of synchronous work starts. */
+function yieldToLoop(token) {
+  if (!token) return Promise.resolve();
+  return new Promise((resolve) => setImmediate(resolve)).then(() => checkpoint(token));
+}
+
 /** Vehicle / clothing dispatch. Both modes read the same input; only the
  *  output layout differs, so a pack that turns out to be clothing is still
  *  handled when the user picked the vehicle tab (and vice versa). */
@@ -105,7 +129,7 @@ function isClothingMetaFile(name) {
  * caller already has the files, this only decides what is streamed, what is
  * dropped, and what the admin is told afterwards.
  */
-async function writeClothing({ files, job, opts, input, lang, t, log, stage, notes, warnings, emit, t0 }) {
+async function writeClothing({ files, job, opts, input, lang, t, log, stage, notes, warnings, emit, t0, token }) {
   stage(t('stage.clothing'), 30);
   const scan = clothing.scan(files);
   const all = [...scan.drawables, ...scan.textures];
@@ -141,6 +165,10 @@ async function writeClothing({ files, job, opts, input, lang, t, log, stage, not
 
   let bytes = 0;
   for (const s of shipped.values()) {
+    if (token && token.cancelled) {
+      try { fs.rmSync(outRoot, { recursive: true, force: true }); } catch (_) {}
+      throw new Cancelled();
+    }
     fs.writeFileSync(path.join(streamDir, s.name), s.data);
     bytes += s.size;
   }
@@ -449,6 +477,7 @@ function fmtSize(n) {
  * @param {(e:object)=>void} emit
  */
 async function convert(job, opts, emit = () => {}) {
+  const token = opts.token || null;
   const lang = opts.lang === 'en' ? 'en' : 'zh';
   const t = (k, v) => msg.t(lang, k, v);
 
@@ -477,6 +506,11 @@ async function convert(job, opts, emit = () => {}) {
       stage(t('stage.extracted'), 18);
     }
 
+    // Let the event loop run before the synchronous parse/write phase starts:
+    // a Cancel that arrived during extraction would otherwise only be seen
+    // after the whole pack had been converted.
+    await yieldToLoop(token);
+
     let rpfFiles = [];
     if (st.isFile() && ext === '.rpf') rpfFiles = [input];
     else if (st.isDirectory()) rpfFiles = walkDir(input);
@@ -495,12 +529,16 @@ async function convert(job, opts, emit = () => {}) {
         : (hasCloth ? 'clothing' : 'vehicle');
       if (mode === 'clothing') {
         if (!hasCloth) throw new Error(t('err.noClothing'));
-        return await writeClothing({ files, job, opts, input, lang, t, log, stage, notes, warnings, emit, t0 });
+        return await writeClothing({ files, job, opts, input, lang, t, log, stage, notes, warnings, emit, t0, token });
       }
       if (hasCloth) throw new Error(t('err.clothingMode'));
       throw new Error(t('err.noRpf'));
     }
 
+    // Let the event loop run once before the parse starts: the extract step is
+    // synchronous, and without this a Cancel that arrives during it would only
+    // be seen after the whole pack had been parsed.
+    await yieldToLoop(token);
     const dlcs = rpfFiles.filter((p) => /(^|[\\/])dlc\.rpf$/i.test(p));
     let targets = dlcs.length ? dlcs : rpfFiles;
 
@@ -520,6 +558,7 @@ async function convert(job, opts, emit = () => {}) {
     // ---- load units ----
     const units = [];
     for (let i = 0; i < targets.length; i++) {
+      checkpoint(token);
       stage(t('stage.parse', { name: path.basename(path.dirname(targets[i])) }), 22 + Math.round((i / targets.length) * 20));
       const u = loadUnit(targets[i], warnings);
       const models = [];
@@ -695,6 +734,7 @@ async function convert(job, opts, emit = () => {}) {
     }
 
     // ---- write resource ----
+    checkpoint(token);
     stage(t('stage.write'), 58);
     const resourceName = sanitize(job.name || opts.name || suggestName(units, input));
     const outRoot = path.join(opts.outDir, resourceName);
@@ -716,6 +756,10 @@ async function convert(job, opts, emit = () => {}) {
 
     for (const u of units) {
       for (const m of u.models) {
+        if (token && token.cancelled) {
+          try { fs.rmSync(outRoot, { recursive: true, force: true }); } catch (_) {}
+          throw new Cancelled();
+        }
         const key = m.name.toLowerCase();
         if (seenModel.has(key)) {
           notes.push(t('note.modelFileDup', { a: seenModel.get(key), b: `${u.name}/${m.name}` }));
@@ -812,6 +856,12 @@ async function convert(job, opts, emit = () => {}) {
     emit({ type: 'done', summary });
     return summary;
   } catch (err) {
+    // A cancel is not a failure: the caller reports it as such, and the
+    // half-written resource is removed so it never reaches resources/.
+    if (err && err.cancelled) {
+      emit({ type: 'cancelled' });
+      throw err;
+    }
     emit({ type: 'error', error: err.message });
     throw err;
   } finally {

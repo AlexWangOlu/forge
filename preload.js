@@ -44,6 +44,7 @@ contextBridge.exposeInMainWorld('api', {
   setConfig: (patch) => ipcRenderer.invoke('config:set', patch),
 
   run: (payload) => ipcRenderer.invoke('convert:run', payload),
+  cancel: () => ipcRenderer.invoke('convert:cancel'),
   onJobEvent: (cb) => {
     ipcRenderer.on('job:event', (_e, ev) => cb(ev));
   },

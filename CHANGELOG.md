@@ -3,6 +3,39 @@
 All notable changes to Forge are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0] — 2026-12-07
+
+### Changed
+- **New visual language: frosted glass.** Dark and light are two parameter sets of
+  the same surface stack — an ambient light field underneath, glass panels that
+  blur it, one accent gradient reserved for state. Every control was re-skinned:
+  the drop target, cards, buttons, switches, the sheet, the onboarding card and
+  the toast. The monochrome palette is gone; the layout and copy are unchanged.
+- Segmented controls (mode switch, language, theme) now use a sliding pill
+  positioned by JS, so the selection glides instead of snapping.
+- Switches are pill tracks with a sliding glass knob; the primary action is a lit
+  gradient pill; focus rings are accent-coloured and visible on every control.
+
+### Added
+- **Live conversion feedback.** A docked strip shows a dot-field loader, the
+  current stage, percentage, elapsed time, a progress bar and a Cancel button.
+  Cancel is cooperative: the engine checks between files and stages, removes the
+  half-written resource, and puts the job back in the queue as "ready".
+- **Queue reordering** by dragging a row (the grip appears on hover), and a
+  "clear queue" action that removes everything not finished.
+- **Inline resource-name validation**: uppercase, illegal characters, the 64-char
+  limit and reserved folder names are flagged as you type, and Convert stays
+  disabled with an explanation until they are fixed.
+- **Result page**: "copy all model names" for pasting into a garage or job config,
+  and collapsible ELS / clothing sections.
+
+### Fixed
+- `t()` returned the first character when a table entry was written as a plain
+  string instead of a `[zh, en]` pair; such entries are now read as-is.
+- The running strip could stay invisible when the compositor was throttled; it
+  now has no entrance animation and is anchored to the stage instead of the
+  document, so it never depends on scroll position.
+
 ## [1.2.0] — 2026-12-07
 
 ### Added
