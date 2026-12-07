@@ -16,6 +16,9 @@ const E2E_INPUT = E2E_ARG ? E2E_ARG.slice(6) : null;
 
 let win = null;
 let logFile = null;
+// Cancel is cooperative: the engine checks this between files and stages, so
+// a half-written resource is removed instead of being left behind.
+let currentJob = null;
 
 function writeLog(...parts) {
   try {
@@ -183,6 +186,8 @@ ipcMain.handle('convert:run', async (e, payload) => {
   const cfg = readConfig();
   const outDir = payload.outDir || cfg.outDir;
   fs.mkdirSync(outDir, { recursive: true });
+  const token = { cancelled: false };
+  currentJob = token;
   const send = (ev) => {
     if (win && !win.isDestroyed()) win.webContents.send('job:event', ev);
   };
@@ -194,13 +199,22 @@ ipcMain.handle('convert:run', async (e, payload) => {
         enableModKits: payload.enableModKits ?? cfg.enableModKits,
         makeZip: payload.makeZip ?? cfg.makeZip,
         lang: payload.lang || cfg.lang || 'zh',
+        token,
       },
       send,
     );
     return { ok: true, summary };
   } catch (err) {
+    if (token.cancelled) return { ok: false, cancelled: true };
     return { ok: false, error: err.message };
+  } finally {
+    if (currentJob === token) currentJob = null;
   }
+});
+
+ipcMain.handle('convert:cancel', () => {
+  if (currentJob) currentJob.cancelled = true;
+  return true;
 });
 
 ipcMain.handle('window:minimize', () => win && win.minimize());
